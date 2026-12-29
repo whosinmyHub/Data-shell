@@ -16,8 +16,9 @@ jobs:
         with:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@v7
+      - run: echo OK
       - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
       - run: uv run pytest
-
-    
-   
