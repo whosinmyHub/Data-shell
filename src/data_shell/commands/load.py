@@ -7,7 +7,7 @@ from data_shell.commands.shared import PATH_PROMPT
 from data_shell.model.data_file import load_data_from_file
 
 from collections.abc import Callable
-from pydantic import ValidationError
+from pydantic import ValidationError, BaseModel
 
 FILE_NOT_FOUND = "File not found."
 UNREADABLE = "Unable to read file."
@@ -23,7 +23,7 @@ LoadError = OSError | ValidationError | ValueError
 def read_into_session(
     session: Session,
     path: Path,
-    loader: Callable[[Path], DataSet] = load_data_from_file,
+    loader: Callable[[type[BaseModel], Path, str], DataSet] = load_data_from_file,
     deliminator: str = ",",
 ) -> LoadError | None:
     try:

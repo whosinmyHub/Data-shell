@@ -2,9 +2,15 @@
 
 from collections.abc import Iterable
 
-from registry import CommandError, CommandSpec, Invocation, Positional, Registry
-from console import Console
-from session import Session
+from data_shell.registry import (
+    CommandError,
+    CommandSpec,
+    Invocation,
+    Positional,
+    Registry,
+)
+from data_shell.console import Console
+from data_shell.session import Session
 
 COLUMN = 44
 """Usage strings up to this width get their description on the same line."""

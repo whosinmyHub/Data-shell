@@ -173,15 +173,15 @@ class CommandSpec:
     def implemented(self) -> bool:
         return self.handler is not None
 
-    def parse(self, tokens: Sequence[str]) -> Invocation:
+    def parse(self, tokens: Sequence[str]) -> Invocation | CommandError:
         """Parse the tokens that follow the verb and noun.
 
         Raises:
             CommandError: unknown option, missing option value, too many positionals,
                 or a value outside its declared choices.
         """
-        positionals: dict[str, str] = {} 
-        options: dict[str, str | bool] = {} 
+        positionals: dict[str, str] = {}
+        options: dict[str, str | bool] = {}
         by_name = {o.name: o for o in self.options}
         index = 0
         while index < len(tokens):
@@ -208,28 +208,29 @@ class CommandSpec:
                     raise CommandError(
                         f"--{option.name} needs a value. Usage: {self.usage}"
                     )
-                options[option.name] = _checked(
-                    f"--{option.name}", value, option.choices
-                )
-                if (isinstance(options[option.name], CommandError)):
-                   return options[option.name]
+                res = _checked(f"--{option.name}", value, option.choices)
+
+                if isinstance(res, CommandError):
+                    return res
+                else:
+                    res = options[option.name]
 
             else:
                 position = len(positionals)
                 if position >= len(self.positionals):
                     raise CommandError(f"Too many arguments. Usage: {self.usage}")
                 positional = self.positionals[position]
-                positionals[positional.name] = _checked(
-                    positional.name, token, positional.choices
-                )
-                
-                if (isinstance(positionals[positional.name], CommandError)):
-                   return positionals[positional.name]
+                res = _checked(positional.name, token, positional.choices)
+
+                if isinstance(res, CommandError):
+                    return res
+                else:
+                    res = positionals[positional.name]
 
         return Invocation(self, positionals, options)
 
 
-def _checked(label: str, value: str, choices: tuple[str, ...]) -> str:
+def _checked(label: str, value: str, choices: tuple[str, ...]) -> str | CommandError:
     if not choices:
         return value
     lowered = value.lower()
@@ -314,7 +315,7 @@ def tokenize(line: str) -> list[str]:
     """
     lexer = shlex.shlex(line, posix=True)
     lexer.whitespace_split = True
-    lexer.commenter = ""
+    lexer.commenters = ""
     lexer.escape = ""
     try:
         return list(lexer)
@@ -342,17 +343,17 @@ def evaluate(
         console.say(NOT_IMPLEMENTED.format(name=spec.cmd_name))
         return
 
-    invocation = spec.parse(rest)
-    if isinstance(invocation, CommandError):
-        console.say(invocation)
+    response = spec.parse(rest)
+    if isinstance(response, CommandError):
+        console.say(str(response))
         return
 
-    if not invocation.complete:
+    if not response.complete:
         if spec.builder is None:
-            missing = ", ".join(invocation.missing())
+            missing = ", ".join(response.missing())
             raise CommandError(f"Missing {missing}. Usage: {spec.usage}")
 
-        built = spec.builder(console, session, invocation)
+        built = spec.builder(console, session, response)
         if built is None:
             return
         if not built.complete:
@@ -362,4 +363,4 @@ def evaluate(
         invocation = built
 
     assert spec.handler is not None
-    spec.handler(console, session, invocation)
+    spec.handler(console, session, response)

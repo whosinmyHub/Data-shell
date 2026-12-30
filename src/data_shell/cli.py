@@ -23,8 +23,10 @@ INVALID_CHOICE = "Invalid choice."
 PROMPT = "> "
 GOODBYE = "Goodbye."
 
+
 def _quit(console: Console, session: Session, invocation: Invocation) -> None:
     raise QuitShell
+
 
 QUIT = CommandSpec("quit", description="Leave the shell", handler=_quit)
 EXIT = CommandSpec("exit", description="Same as quit", handler=_quit)
